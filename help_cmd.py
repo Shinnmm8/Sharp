@@ -29,7 +29,8 @@ PAGES: dict[str, str] = {
         "`/modtools lock [channel]` / `/modtools unlock [channel]`: stop or allow @everyone sending messages "
         "(needs Manage Channels)\n"
         "`/modtools userinfo [member]`: account age, join date, roles and timeout status. Anyone can use it.\n\n"
-        "The bot needs the same permission as you for each command. Everything except `/modtools userinfo` is logged."),
+        "You need Manage Channels for slowmode/lock/unlock; the bot itself only needs Manage Channels for "
+        "slowmode and Manage Roles for lock/unlock. Everything except `/modtools userinfo` is logged."),
     "Welcome, bye & booster": (
         "Post a custom embed when someone joins, leaves or boosts the server. Needs Manage Server.\n\n"
         "`/welcome setup channel [title] [message] [image] [image_url]`\n"

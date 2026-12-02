@@ -91,14 +91,14 @@ class ModTools(commands.Cog):
     @modtools.command(name="lock", description="Stop @everyone from sending messages in a channel")
     @app_commands.describe(channel="Channel to lock (defaults to this one)")
     @app_commands.checks.has_permissions(manage_channels=True)
-    @app_commands.checks.bot_has_permissions(manage_channels=True)
+    @app_commands.checks.bot_has_permissions(manage_roles=True)
     async def lock(self, interaction: discord.Interaction, channel: discord.TextChannel | None = None):
         await self._set_locked(interaction, channel, True)
 
     @modtools.command(name="unlock", description="Let @everyone send messages in a channel again")
     @app_commands.describe(channel="Channel to unlock (defaults to this one)")
     @app_commands.checks.has_permissions(manage_channels=True)
-    @app_commands.checks.bot_has_permissions(manage_channels=True)
+    @app_commands.checks.bot_has_permissions(manage_roles=True)
     async def unlock(self, interaction: discord.Interaction, channel: discord.TextChannel | None = None):
         await self._set_locked(interaction, channel, False)
 

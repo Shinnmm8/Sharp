@@ -166,7 +166,7 @@ class Security(commands.Cog):
     @lockdown.command(name="start", description="Stop @everyone from talking in every text channel")
     @app_commands.describe(reason="Why (shown in the log)")
     @app_commands.checks.has_permissions(administrator=True)
-    @app_commands.checks.bot_has_permissions(manage_channels=True, manage_roles=True)
+    @app_commands.checks.bot_has_permissions(manage_roles=True)
     async def lockdown_start(self, interaction: discord.Interaction, reason: str = "Emergency lockdown"):
         guild = interaction.guild
         async with self.bot.db.execute("SELECT 1 FROM lockdown_active WHERE guild_id=?", (guild.id,)) as cur:
@@ -199,7 +199,7 @@ class Security(commands.Cog):
 
     @lockdown.command(name="end", description="Restore every channel to how it was before the lockdown")
     @app_commands.checks.has_permissions(administrator=True)
-    @app_commands.checks.bot_has_permissions(manage_channels=True, manage_roles=True)
+    @app_commands.checks.bot_has_permissions(manage_roles=True)
     async def lockdown_end(self, interaction: discord.Interaction):
         guild = interaction.guild
         async with self.bot.db.execute("SELECT 1 FROM lockdown_active WHERE guild_id=?", (guild.id,)) as cur:

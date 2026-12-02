@@ -206,7 +206,7 @@ class Verification(commands.GroupCog, group_name="verify"):
     @app_commands.command(name="setup", description="Set up member verification")
     @app_commands.guild_only()
     @app_commands.checks.has_permissions(manage_guild=True)
-    @app_commands.checks.bot_has_permissions(manage_roles=True, manage_channels=True, kick_members=True)
+    @app_commands.checks.bot_has_permissions(manage_roles=True, kick_members=True)
     @app_commands.describe(
         member_role="Role given to verified members",
         verify_channel="Channel where the Verify button is posted",
