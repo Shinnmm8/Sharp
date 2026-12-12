@@ -57,6 +57,7 @@ FILE_COMMANDS = {
     "customprofile": "/custom-profile (set, clear, show)",
     "feedback": "/suggestion setup, /bug-exploit setup -- ticket-style panels, buttons open private channels",
     "verification": "/verify",
+    "applications": "/applications (setup, addtype, removetype, list, panel) -- customizable dropdown applications",
 }
 
 
