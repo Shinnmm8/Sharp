@@ -58,8 +58,23 @@ class ApplicationPanel(discord.ui.View):
         await self.cog.open_form(interaction, int(value))
 
 
+class ApplicationReplyModal(discord.ui.Modal, title="Reply to applicant"):
+    """Lets staff send the applicant a custom message, separate from the Accept/Deny decision itself."""
+
+    message = discord.ui.TextInput(label="Your reply", style=discord.TextStyle.paragraph,
+                                   max_length=1800, placeholder="Sent to them as a DM.")
+
+    def __init__(self, cog: "Applications", review_message_id: int):
+        super().__init__()
+        self.cog = cog
+        self.review_message_id = review_message_id
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await self.cog.handle_reply(interaction, self.review_message_id, str(self.message.value))
+
+
 class ApplicationReview(discord.ui.View):
-    """Accept/Deny buttons on the review embed. Persistent: works again after the bot restarts."""
+    """Accept/Deny/Reply buttons on the review embed. Persistent: works again after the bot restarts."""
 
     def __init__(self, cog: "Applications", decided: bool = False):
         super().__init__(timeout=None)
@@ -68,21 +83,31 @@ class ApplicationReview(discord.ui.View):
                                    custom_id="applications:accept", disabled=decided)
         deny = discord.ui.Button(label="Deny", style=discord.ButtonStyle.danger,
                                  custom_id="applications:deny", disabled=decided)
+        reply = discord.ui.Button(label="Reply", style=discord.ButtonStyle.secondary,
+                                  custom_id="applications:reply")
         accept.callback, deny.callback = self.decide("accepted"), self.decide("denied")
+        reply.callback = self.open_reply
         self.add_item(accept)
         self.add_item(deny)
+        self.add_item(reply)
 
     def decide(self, status: str):
         async def callback(interaction: discord.Interaction):
             await self.cog.handle_decide(interaction, status)
         return callback
 
+    async def open_reply(self, interaction: discord.Interaction):
+        cfg = await self.cog.config(interaction.guild_id)
+        if not cfg or not is_staff(interaction.user, cfg):
+            return await interaction.response.send_message("Only staff can reply to applications.", ephemeral=True)
+        await interaction.response.send_modal(ApplicationReplyModal(self.cog, interaction.message.id))
+
 
 class Applications(commands.GroupCog, group_name="applications",
                    group_description="Custom application forms (staff, NPC, etc.)"):
     """Staff define any number of application types with their own questions, post a panel, and members pick one
-    from a dropdown to fill out. Submissions land in a review channel with Accept/Deny buttons, and the applicant
-    gets DMed the result."""
+    from a dropdown to fill out. Submissions land in a review channel with Accept/Deny/Reply buttons: Accept/Deny
+    DMs the applicant the decision, and Reply lets staff send a custom message back at any time."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -317,6 +342,34 @@ class Applications(commands.GroupCog, group_name="applications",
             interaction.guild, f"Application {status}",
             f"{type_name} by <@{user_id}>, decided by {interaction.user}" + ("" if dm_sent else " (DM failed)"),
             STATUS_COLOR[status])
+
+    # ---------- replying ----------
+
+    async def handle_reply(self, interaction: discord.Interaction, review_message_id: int, message: str):
+        cfg = await self.config(interaction.guild_id)
+        if not cfg or not is_staff(interaction.user, cfg):
+            return await interaction.response.send_message("Only staff can reply to applications.", ephemeral=True)
+        async with self.bot.db.execute(
+                "SELECT user_id, type_name FROM applications WHERE message_id=?", (review_message_id,)) as cur:
+            row = await cur.fetchone()
+        if not row:
+            return await interaction.response.send_message("I can't find this application anymore.", ephemeral=True)
+        user_id, type_name = row
+        member = interaction.guild.get_member(user_id)
+        if member is None:
+            return await interaction.response.send_message(
+                "That applicant isn't in the server anymore, so I can't DM them.", ephemeral=True)
+        try:
+            await member.send(
+                f"**{interaction.user}** replied to your **{type_name}** application in "
+                f"**{interaction.guild.name}**:\n\n{message}")
+        except discord.HTTPException:
+            return await interaction.response.send_message(
+                "I couldn't DM them -- they may have DMs off.", ephemeral=True)
+        await interaction.response.send_message(f"Reply sent to {member.mention}.", ephemeral=True,
+                                                 allowed_mentions=discord.AllowedMentions.none())
+        await self.bot.log(interaction.guild, "Application reply sent",
+                           f"{type_name} by <@{user_id}>, replied to by {interaction.user}")
 
 
 async def setup(bot: commands.Bot):

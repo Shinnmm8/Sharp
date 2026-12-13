@@ -141,14 +141,16 @@ PAGES: dict[str, str] = {
         "(the bot warns if the panel channel looks public)."),
     "Applications": (
         "Custom application forms, like \"NPC Application\" -- members pick one from a dropdown on a panel and "
-        "fill in a pop-up form; staff decide it with **Accept**/**Deny** buttons.\n\n"
+        "fill in a pop-up form; staff decide it with **Accept**/**Deny**, or press **Reply** to send the applicant "
+        "a custom message any time (before or after a decision).\n\n"
         "Staff (Manage Server):\n"
         "`/applications setup review_channel staff_role`: where applications are reviewed and who decides them\n"
         "`/applications addtype name question1 [question2] [question3] [question4] [question5]`: add or update an "
         "application type (up to 5 questions, 45 characters each -- a pop-up form only fits that much)\n"
         "`/applications removetype name` and `/applications list`\n"
         "`/applications panel channel`: posts (or reposts, after adding/removing types) the dropdown panel\n\n"
-        "Members can only have one pending application per type at a time, and get DMed the result."),
+        "Members can only have one pending application per type at a time. Accept/Deny and Reply all DM the "
+        "applicant, and anyone with `staff_role` (or Manage Server) can use the buttons."),
     "Nvidia's Spy Honeypot": (
         "A trap channel that catches spam bots (like the fake giveaway and casino scams). Spam bots post in "
         "every channel they can see, real members never need this one.\n\n"
