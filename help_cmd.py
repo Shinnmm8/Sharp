@@ -58,7 +58,7 @@ PAGES: dict[str, str] = {
         "Private support channels opened with a button: **Partnership**, **Claim rewards**, **Question**, **Other**.\n\n"
         "`/ticket setup channel category staff_role [log_channel]`: posts the panel (needs Manage Server)\n"
         "- Each member can have one open ticket. Only they and `staff_role` can see it.\n"
-        "- The **Close ticket** button (owner or staff) deletes the channel and sends a text transcript to `log_channel`.\n"
+        "- The **Close ticket** button (staff only) deletes the channel and sends a text transcript to `log_channel`.\n"
         "- `/ticket add member` / `/ticket remove member`: staff only, inside a ticket\n\n"
         "The bot needs Manage Channels and Manage Roles."),
     "Leveling": (

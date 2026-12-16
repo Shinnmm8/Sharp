@@ -181,9 +181,8 @@ class Tickets(commands.GroupCog, group_name="ticket", group_description="Support
         if not row or not cfg:
             return await interaction.response.send_message("This isn't an open ticket.", ephemeral=True)
         owner_id, kind = row
-        if interaction.user.id != owner_id and not self.is_staff(interaction.user, cfg):
-            return await interaction.response.send_message("Only the ticket owner or staff can close this.",
-                                                           ephemeral=True)
+        if not self.is_staff(interaction.user, cfg):
+            return await interaction.response.send_message("Only staff can close this.", ephemeral=True)
         await interaction.response.send_message("Closing this ticket and saving a transcript…")
         channel = interaction.channel
         lines = []
