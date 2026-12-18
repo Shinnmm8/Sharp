@@ -128,6 +128,9 @@ class Security(commands.Cog):
 
     lockdown = app_commands.Group(name="lockdown", description="Emergency lock of the whole server",
                                   guild_only=True)
+    lockdown_threads = app_commands.Group(name="threads",
+                                          description="Stop @everyone from creating threads in every text channel",
+                                          parent=lockdown)
     gate = app_commands.Group(name="gate", description="Block brand new accounts from joining", guild_only=True)
     quarantine = app_commands.Group(name="quarantine", description="Isolate a suspicious member", guild_only=True)
     raid = app_commands.Group(name="raid", description="Raid mode: stop new members from joining", guild_only=True)
@@ -143,6 +146,10 @@ class Security(commands.Cog):
                          "PRIMARY KEY (guild_id, channel_id))")
         await db.execute("CREATE TABLE IF NOT EXISTS lockdown_active (guild_id INTEGER PRIMARY KEY, started_by INTEGER, "
                          "started_at INTEGER, reason TEXT)")
+        await db.execute("CREATE TABLE IF NOT EXISTS threadlock_state (guild_id INTEGER, channel_id INTEGER, "
+                         "prev_public INTEGER, prev_private INTEGER, PRIMARY KEY (guild_id, channel_id))")
+        await db.execute("CREATE TABLE IF NOT EXISTS threadlock_active (guild_id INTEGER PRIMARY KEY, "
+                         "started_by INTEGER, started_at INTEGER, reason TEXT)")
         await db.execute("CREATE TABLE IF NOT EXISTS gate_config (guild_id INTEGER PRIMARY KEY, min_days INTEGER, "
                          "action TEXT)")
         await db.execute("CREATE TABLE IF NOT EXISTS gate_allow (guild_id INTEGER, user_id INTEGER, "
@@ -240,6 +247,98 @@ class Security(commands.Cog):
         if not row:
             return await interaction.response.send_message("No lockdown is active.", ephemeral=True)
         await interaction.response.send_message(f"Locked down by <@{row[0]}> <t:{row[1]}:R>. Reason: {row[2]}",
+                                                ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+    # ------------------------------------------------------------------ thread lockdown
+
+    @lockdown_threads.command(name="start",
+                              description="Stop @everyone from creating public or private threads in any text channel")
+    @app_commands.describe(reason="Why (shown in the log)")
+    @app_commands.checks.has_permissions(administrator=True)
+    @app_commands.checks.bot_has_permissions(manage_roles=True)
+    async def lockdown_threads_start(self, interaction: discord.Interaction, reason: str = "Thread lockdown"):
+        guild = interaction.guild
+        async with self.bot.db.execute("SELECT 1 FROM threadlock_active WHERE guild_id=?", (guild.id,)) as cur:
+            if await cur.fetchone():
+                return await interaction.response.send_message(
+                    "Thread creation is already locked. Use `/lockdown threads end`.", ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        everyone = guild.default_role
+        locked = failed = 0
+        for ch in guild.text_channels:
+            ow = ch.overwrites_for(everyone)
+            await self.bot.db.execute(
+                "INSERT OR REPLACE INTO threadlock_state (guild_id, channel_id, prev_public, prev_private) "
+                "VALUES (?,?,?,?)",
+                (guild.id, ch.id, encode_prev(ow.create_public_threads), encode_prev(ow.create_private_threads)))
+            if ow.create_public_threads is False and ow.create_private_threads is False:
+                continue
+            ow.create_public_threads = False
+            ow.create_private_threads = False
+            try:
+                await ch.set_permissions(everyone, overwrite=ow,
+                                         reason=f"Thread lockdown by {interaction.user}: {reason}")
+                locked += 1
+            except discord.HTTPException:
+                failed += 1
+        await self.bot.db.execute(
+            "INSERT OR REPLACE INTO threadlock_active (guild_id, started_by, started_at, reason) VALUES (?,?,?,?)",
+            (guild.id, interaction.user.id, int(time.time()), reason))
+        await self.bot.db.commit()
+        await interaction.followup.send(
+            f"Thread creation locked in **{locked}** text channel(s)"
+            + (f", {failed} failed (check my permissions there)" if failed else "")
+            + ". Staff with their own channel permissions can still make threads. Undo with `/lockdown threads end`.",
+            ephemeral=True)
+        await self.bot.log(guild, "THREAD LOCKDOWN STARTED",
+                           f"By {interaction.user}\n{reason}\n{locked} channel(s) locked.", discord.Color.red())
+
+    @lockdown_threads.command(name="end", description="Let @everyone create threads again")
+    @app_commands.checks.has_permissions(administrator=True)
+    @app_commands.checks.bot_has_permissions(manage_roles=True)
+    async def lockdown_threads_end(self, interaction: discord.Interaction):
+        guild = interaction.guild
+        async with self.bot.db.execute("SELECT 1 FROM threadlock_active WHERE guild_id=?", (guild.id,)) as cur:
+            if not await cur.fetchone():
+                return await interaction.response.send_message("Thread creation isn't locked.", ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        async with self.bot.db.execute(
+                "SELECT channel_id, prev_public, prev_private FROM threadlock_state WHERE guild_id=?",
+                (guild.id,)) as cur:
+            rows = await cur.fetchall()
+        everyone = guild.default_role
+        restored = failed = 0
+        for channel_id, prev_public, prev_private in rows:
+            ch = guild.get_channel(channel_id)
+            if ch is None:
+                continue
+            ow = ch.overwrites_for(everyone)
+            ow.create_public_threads = decode_prev(prev_public)
+            ow.create_private_threads = decode_prev(prev_private)
+            try:
+                await ch.set_permissions(everyone, overwrite=None if ow.is_empty() else ow,
+                                         reason=f"Thread lockdown ended by {interaction.user}")
+                restored += 1
+            except discord.HTTPException:
+                failed += 1
+        await self.bot.db.execute("DELETE FROM threadlock_state WHERE guild_id=?", (guild.id,))
+        await self.bot.db.execute("DELETE FROM threadlock_active WHERE guild_id=?", (guild.id,))
+        await self.bot.db.commit()
+        await interaction.followup.send(f"Thread lockdown over. Restored **{restored}** channel(s)"
+                                        + (f", {failed} failed" if failed else "") + ".", ephemeral=True)
+        await self.bot.log(guild, "Thread lockdown ended", f"By {interaction.user}. {restored} channel(s) restored.",
+                           discord.Color.green())
+
+    @lockdown_threads.command(name="status", description="Is thread creation locked?")
+    @app_commands.checks.has_permissions(manage_guild=True)
+    async def lockdown_threads_status(self, interaction: discord.Interaction):
+        async with self.bot.db.execute(
+                "SELECT started_by, started_at, reason FROM threadlock_active WHERE guild_id=?",
+                (interaction.guild_id,)) as cur:
+            row = await cur.fetchone()
+        if not row:
+            return await interaction.response.send_message("Thread creation isn't locked.", ephemeral=True)
+        await interaction.response.send_message(f"Threads locked by <@{row[0]}> <t:{row[1]}:R>. Reason: {row[2]}",
                                                 ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
     # ------------------------------------------------------------------ account age gate

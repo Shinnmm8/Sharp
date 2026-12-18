@@ -34,7 +34,7 @@ PAGES: dict[str, str] = {
     "Welcome, bye & booster": (
         "Post a custom embed when someone joins, leaves or boosts the server. Needs Manage Server. Just running "
         "`/welcome setup channel` is enough -- their username, avatar, profile banner (if they have one) and "
-        "account age show up automatically, no extra setup needed.\n\n"
+        "join time show up automatically, no extra setup needed.\n\n"
         "`/welcome setup channel [title] [message] [image] [image_url]`\n"
         "`/bye setup ...` and `/booster setup ...` take the same options\n"
         "`/welcome preview`, `/welcome status`, `/welcome off` (same for `/bye` and `/booster`)\n\n"
@@ -188,6 +188,8 @@ PAGES: dict[str, str] = {
     "Security tools": (
         "**/lockdown start [reason]** (Administrator): stops @everyone from talking in every text channel in one go. "
         "**/lockdown end** puts every channel back exactly how it was. `status` shows if it's on.\n"
+        "**/lockdown threads start [reason]** (Administrator): stops @everyone from creating public or private "
+        "threads in every text channel. **/lockdown threads end** restores it. `status` shows if it's on.\n"
         "**/gate set min_days action**: kick (with a DM explaining why) or just log accounts younger than the number "
         "of days. `/gate allow user_id` lets one trusted new account in. `off` and `status`.\n"
         "**/quarantine add member [reason] [hours]**: saves and removes all of a member's roles and times them out. "

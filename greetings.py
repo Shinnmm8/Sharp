@@ -128,8 +128,6 @@ class GreetingBase(commands.GroupCog):
                               color=defaults["color"], timestamp=datetime.now(timezone.utc))
         embed.set_author(name=str(member), icon_url=member.display_avatar.url)
         embed.set_thumbnail(url=member.display_avatar.url)
-        embed.add_field(name="Account created", value=discord.utils.format_dt(member.created_at, style="R"),
-                        inline=True)
         joined_at = getattr(member, "joined_at", None)
         if joined_at is not None:
             label = "In this server since" if self.kind == "bye" else "Joined"
@@ -203,7 +201,7 @@ class GreetingBase(commands.GroupCog):
         await self.bot.db.commit()
         await interaction.followup.send(
             f"**{self.kind.title()}** messages will be posted in {channel.mention}. Their username, avatar, "
-            f"profile banner (if they have one) and account age show up automatically -- no extra setup needed.\n"
+            f"profile banner (if they have one) and join time show up automatically -- no extra setup needed.\n"
             f"Use `/{self.kind} preview` to see how it looks.\nPlaceholders: {PLACEHOLDERS}", ephemeral=True)
         await self.bot.log(interaction.guild, f"{self.kind.title()} set up",
                            f"Channel {channel.mention} by {interaction.user}", discord.Color.green())
@@ -237,7 +235,7 @@ class GreetingBase(commands.GroupCog):
             f"Title: {cfg['title'] or defaults['title']}\n"
             f"Message: {cfg['message'] or defaults['message']}\n"
             f"Image: {'custom' if cfg['image'] else 'auto (their profile banner, if they have one)'}\n"
-            f"The username, avatar and account-age info are always shown automatically.", ephemeral=True)
+            f"The username, avatar and join time are always shown automatically.", ephemeral=True)
 
 
 SETUP_DESC = dict(

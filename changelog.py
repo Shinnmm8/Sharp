@@ -42,7 +42,7 @@ FILE_COMMANDS = {
     "spyhoneypot": "/spyhoneypot",
     "fun": "/wyr, /pairup, /vibe, /duel, /birthday",
     "social": "/lfg, /secretsanta, /habit, /wordchain, /remind",
-    "security": "/lockdown, /gate, /quarantine, /raid (incl. scan, clean)",
+    "security": "/lockdown (incl. threads), /gate, /quarantine, /raid (incl. scan, clean)",
     "party": "/story, /potato, /riddle, /numberhunt, /truthdare",
     "arcade": "/trivia, /hangman, /scramble, /tierlist, /whosaid",
     "lounge": "/predict, /pet, /connect4, /wordle, /fortune",
