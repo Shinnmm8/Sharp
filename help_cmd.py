@@ -142,6 +142,15 @@ PAGES: dict[str, str] = {
         "can. **Resolve** marks it fixed; **Close** saves a transcript and deletes the channel.\n"
         "Staff (Manage Server): `/bug-exploit setup channel category staff_role [log_channel]` posts the panel "
         "(the bot warns if the panel channel looks public)."),
+    "TikTok live pings": (
+        "Pings a role when a TikTok account goes live. TikTok has no official API for this, so it's checked "
+        "roughly every 90 seconds rather than instantly, using an unofficial method that can occasionally miss a "
+        "check -- that's treated as \"try again next time\", not \"they went offline\".\n\n"
+        "Staff (Manage Server):\n"
+        "`/tiktok watch username channel role [message]`: ping `role` in `channel` when `username` goes live. "
+        "`message` placeholders: `{role}` `{user}` `{link}` (default: \"{role} **{user}** is live on TikTok! "
+        "{link}\")\n"
+        "`/tiktok unwatch username` and `/tiktok list` (up to 10 accounts per server)."),
     "Self-assignable roles": (
         "Staff pick a set of roles and post a dropdown panel; members choose any that apply and the bot "
         "adds/removes them to match, no staff involvement needed.\n\n"

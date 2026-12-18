@@ -59,6 +59,7 @@ FILE_COMMANDS = {
     "verification": "/verify",
     "applications": "/applications (setup, addtype, removetype, list, panel) -- customizable dropdown applications",
     "selfroles": "/selfrole (addrole, removerole, list, panel) -- self-assignable role dropdown",
+    "tiktoklive": "/tiktok (watch, unwatch, list) -- pings a role when a TikTok account goes live",
 }
 
 
