@@ -142,6 +142,18 @@ PAGES: dict[str, str] = {
         "can. **Resolve** marks it fixed; **Close** saves a transcript and deletes the channel.\n"
         "Staff (Manage Server): `/bug-exploit setup channel category staff_role [log_channel]` posts the panel "
         "(the bot warns if the panel channel looks public)."),
+    "Self-assignable roles": (
+        "Staff pick a set of roles and post a dropdown panel; members choose any that apply and the bot "
+        "adds/removes them to match, no staff involvement needed.\n\n"
+        "Staff (Manage Server):\n"
+        "`/selfrole addrole role [label]`: add a role to the pool (up to 25 -- a dropdown's limit). Roles with "
+        "risky permissions (Administrator, Manage Roles, Ban Members, etc.), managed/bot/integration roles and "
+        "the booster role can't be added.\n"
+        "`/selfrole removerole role` and `/selfrole list`\n"
+        "`/selfrole panel channel [title] [description] [max_choices]`: posts (or reposts, after adding/removing "
+        "roles) the dropdown. `max_choices` caps how many of the listed roles a member can hold at once through "
+        "this panel (0 = no limit).\n\n"
+        "My top role must be above every role you add, or I can't give/remove it -- move my role up if needed."),
     "Applications": (
         "Custom application forms, like \"NPC Application\" -- members pick one from a dropdown on a panel and "
         "fill in a pop-up form; staff decide it with **Accept**/**Deny**, or press **Reply** to send the applicant "

@@ -58,6 +58,7 @@ FILE_COMMANDS = {
     "feedback": "/suggestion setup, /bug-exploit setup -- ticket-style panels, buttons open private channels",
     "verification": "/verify",
     "applications": "/applications (setup, addtype, removetype, list, panel) -- customizable dropdown applications",
+    "selfroles": "/selfrole (addrole, removerole, list, panel) -- self-assignable role dropdown",
 }
 
 
