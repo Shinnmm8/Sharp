@@ -113,17 +113,37 @@ class GreetingBase(commands.GroupCog):
 
     # ---------- building and sending ----------
 
-    def build(self, cfg: dict, member: discord.abc.User, guild: discord.Guild):
+    async def fetch_banner_url(self, member: discord.abc.User) -> str | None:
+        """Members/Users from the gateway don't carry a banner; it needs its own request to Discord."""
+        try:
+            user = await self.bot.fetch_user(member.id)
+        except discord.HTTPException:
+            return None
+        return user.banner.url if user.banner else None
+
+    async def build(self, cfg: dict, member: discord.abc.User, guild: discord.Guild):
         defaults = KINDS[self.kind]
         embed = discord.Embed(title=render(cfg["title"] or defaults["title"], member, guild)[:256],
                               description=render(cfg["message"] or defaults["message"], member, guild)[:4000],
                               color=defaults["color"], timestamp=datetime.now(timezone.utc))
+        embed.set_author(name=str(member), icon_url=member.display_avatar.url)
         embed.set_thumbnail(url=member.display_avatar.url)
+        embed.add_field(name="Account created", value=discord.utils.format_dt(member.created_at, style="R"),
+                        inline=True)
+        joined_at = getattr(member, "joined_at", None)
+        if joined_at is not None:
+            label = "In this server since" if self.kind == "bye" else "Joined"
+            embed.add_field(name=label, value=discord.utils.format_dt(joined_at, style="R"), inline=True)
         file = None
         if cfg["image"]:
+            # A manually-set image always wins over the automatic banner.
             name = f"{self.kind}.{cfg['image_ext'] or 'png'}"
             file = discord.File(io.BytesIO(cfg["image"]), filename=name)
             embed.set_image(url=f"attachment://{name}")
+        else:
+            banner_url = await self.fetch_banner_url(member)
+            if banner_url:
+                embed.set_image(url=banner_url)
         return embed, file
 
     async def post(self, member: discord.Member):
@@ -133,7 +153,7 @@ class GreetingBase(commands.GroupCog):
         channel = member.guild.get_channel(cfg["channel_id"])
         if channel is None:
             return
-        embed, file = self.build(cfg, member, member.guild)
+        embed, file = await self.build(cfg, member, member.guild)
         try:
             await channel.send(embed=embed, **({"file": file} if file else {}),
                                allowed_mentions=discord.AllowedMentions.none())
@@ -182,7 +202,8 @@ class GreetingBase(commands.GroupCog):
              message or old.get("message"), data, ext))
         await self.bot.db.commit()
         await interaction.followup.send(
-            f"**{self.kind.title()}** messages will be posted in {channel.mention}. "
+            f"**{self.kind.title()}** messages will be posted in {channel.mention}. Their username, avatar, "
+            f"profile banner (if they have one) and account age show up automatically -- no extra setup needed.\n"
             f"Use `/{self.kind} preview` to see how it looks.\nPlaceholders: {PLACEHOLDERS}", ephemeral=True)
         await self.bot.log(interaction.guild, f"{self.kind.title()} set up",
                            f"Channel {channel.mention} by {interaction.user}", discord.Color.green())
@@ -200,9 +221,9 @@ class GreetingBase(commands.GroupCog):
         if not cfg:
             return await interaction.response.send_message(
                 f"Not set up yet. Run `/{self.kind} setup` first.", ephemeral=True)
-        embed, file = self.build(cfg, interaction.user, interaction.guild)
-        await interaction.response.send_message(embed=embed, ephemeral=True,
-                                                **({"file": file} if file else {}))
+        await interaction.response.defer(ephemeral=True)
+        embed, file = await self.build(cfg, interaction.user, interaction.guild)
+        await interaction.followup.send(embed=embed, ephemeral=True, **({"file": file} if file else {}))
 
     async def do_status(self, interaction: discord.Interaction):
         cfg = await self.load(interaction.guild_id)
@@ -215,16 +236,17 @@ class GreetingBase(commands.GroupCog):
             f"**{self.kind.title()}** is **on** in {channel.mention if channel else '(deleted channel)'}\n"
             f"Title: {cfg['title'] or defaults['title']}\n"
             f"Message: {cfg['message'] or defaults['message']}\n"
-            f"Image: {'yes' if cfg['image'] else 'none'}", ephemeral=True)
+            f"Image: {'custom' if cfg['image'] else 'auto (their profile banner, if they have one)'}\n"
+            f"The username, avatar and account-age info are always shown automatically.", ephemeral=True)
 
 
 SETUP_DESC = dict(
     channel="Where to post it",
     title="Embed title (placeholders work)",
     message="Embed text (placeholders: {user} {name} {server} {count})",
-    image="Upload an image to show in the embed",
+    image="Upload an image to show instead of their profile banner",
     image_url="Or paste a link to an image (a Discord CDN link works)",
-    clear_image="Remove the saved image",
+    clear_image="Remove the custom image and go back to their profile banner",
 )
 
 
